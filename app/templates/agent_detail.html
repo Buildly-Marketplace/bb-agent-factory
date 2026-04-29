@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  {% set diag = diagnostics | default({'status': 'warn', 'issues': ['Diagnostics context unavailable.'], 'schedule_valid': false, 'last_run': none}) %}
   <main class="page-shell detail-shell">
     <a class="back-link" href="/">Back to dashboard</a>
     <section class="hero-panel compact">
@@ -16,40 +17,135 @@
         <p class="lede">{{ agent.objective }}</p>
       </div>
       <div class="router-card">
-        <p>Status: {{ agent.status }}</p>
-        <p>Tools: {{ agent.allowed_tools_csv }}</p>
-        <p>Schedule: {{ agent.schedule or 'manual only' }}</p>
-        <p>Approval Required: {{ agent.approval_required }}</p>
+        <p><strong>Status:</strong> {{ agent.status }}</p>
+        <p><strong>Mode:</strong> {{ 'scheduled' if agent.schedule_enabled else 'manual' }}</p>
+        <p><strong>Schedule:</strong> {{ agent.schedule or 'manual only' }}</p>
+        <p><strong>Next Run:</strong> {{ agent.next_run_at or 'none' }}</p>
+        <p><strong>Last Run:</strong> {{ agent.last_run_at or 'never' }}</p>
       </div>
     </section>
 
     <section class="compose-grid">
       <article class="card">
-        <h2>Actions</h2>
+        <h2>Lifecycle Controls</h2>
+        <div class="diag-actions">
+          <form action="/agents/{{ agent.id }}/set-status" method="post" class="inline-form">
+            <input type="hidden" name="status" value="active">
+            <button type="submit">Activate</button>
+          </form>
+          <form action="/agents/{{ agent.id }}/set-status" method="post" class="inline-form">
+            <input type="hidden" name="status" value="paused">
+            <button type="submit" class="secondary">Pause</button>
+          </form>
+          <form action="/agents/{{ agent.id }}/set-status" method="post" class="inline-form">
+            <input type="hidden" name="status" value="archived">
+            <button type="submit" class="secondary">Archive</button>
+          </form>
+        </div>
+
+        <h3>Mode</h3>
+        <div class="diag-actions">
+          <form action="/agents/{{ agent.id }}/set-mode" method="post" class="inline-form">
+            <input type="hidden" name="mode" value="manual">
+            <button type="submit" class="ghost">Set Manual</button>
+          </form>
+          <form action="/agents/{{ agent.id }}/set-mode" method="post" class="inline-form">
+            <input type="hidden" name="mode" value="scheduled">
+            <button type="submit">Set Scheduled</button>
+          </form>
+        </div>
+
+        <h3>Run & Repair</h3>
         <form action="/agents/{{ agent.id }}/run" method="post" class="stack-form">
           <input name="target_path" value="." />
           <button type="submit">Run Once</button>
         </form>
-        <form action="/agents/{{ agent.id }}/toggle-schedule" method="post">
-          <button type="submit">{{ 'Disable Schedule' if agent.schedule_enabled else 'Enable Schedule' }}</button>
+        <form action="/agents/{{ agent.id }}/repair" method="post">
+          <button type="submit" class="secondary">Repair Agent Config</button>
         </form>
       </article>
 
       <article class="card">
-        <h2>Permissions</h2>
-        <pre>{{ agent.permissions_yaml }}</pre>
+        <h2>Self Diagnostics</h2>
+        <p><strong>Status:</strong> {{ diag.status }}</p>
+        <ul class="stack-list compact">
+          {% for issue in diag.issues %}
+          <li>{{ issue }}</li>
+          {% endfor %}
+        </ul>
+        <p class="muted">Schedule valid: {{ diag.schedule_valid }}</p>
+        <p class="muted">Latest run: {{ diag.last_run.created_at if diag.last_run else 'never' }}</p>
       </article>
+    </section>
+
+    <section class="card">
+      <h2>Edit Agent</h2>
+      <form action="/agents/{{ agent.id }}/update" method="post" class="stack-form">
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ agent.name }}">
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3">{{ agent.description }}</textarea>
+
+        <label for="objective">Objective</label>
+        <textarea id="objective" name="objective" rows="4">{{ agent.objective }}</textarea>
+
+        <label for="schedule">Schedule (daily HH:MM or weekly day HH:MM)</label>
+        <input id="schedule" name="schedule" value="{{ agent.schedule or '' }}">
+
+        <label for="allowed_tools_csv">Allowed Tools CSV</label>
+        <input id="allowed_tools_csv" name="allowed_tools_csv" value="{{ agent.allowed_tools_csv }}">
+
+        <label for="permissions_yaml">Permissions JSON/YAML</label>
+        <textarea id="permissions_yaml" name="permissions_yaml" rows="6">{{ agent.permissions_yaml }}</textarea>
+
+        <label for="system_prompt">System Prompt</label>
+        <textarea id="system_prompt" name="system_prompt" rows="6">{{ agent.system_prompt }}</textarea>
+
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for s in ['draft','approved','active','paused','archived'] %}
+          <option value="{{ s }}" {% if agent.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+
+        <label>
+          <input type="checkbox" name="approval_required" value="true" {% if agent.approval_required %}checked{% endif %}>
+          Approval required
+        </label>
+
+        <button type="submit">Save Agent Changes</button>
+      </form>
     </section>
 
     <section class="compose-grid">
       <article class="card">
-        <h2>Approval Queue</h2>
+        <h2>Approval Queue (Editable)</h2>
         <ul class="stack-list">
           {% for approval in approvals %}
           <li>
             <strong>{{ approval.approval_type }}</strong>
-            <span>{{ approval.status }}</span>
-            <pre>{{ approval.proposed_payload }}</pre>
+            <span class="muted">Created {{ approval.created_at }}</span>
+            <form action="/agents/{{ agent.id }}/approvals/{{ approval.id }}/update" method="post" class="stack-form">
+              <label>Status</label>
+              <select name="status">
+                {% for s in ['pending','approved','rejected','info'] %}
+                <option value="{{ s }}" {% if approval.status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <label>Summary</label>
+              <textarea name="summary" rows="2">{{ approval.summary }}</textarea>
+              <label>Proposed Payload</label>
+              <textarea name="proposed_payload" rows="6">{{ approval.proposed_payload }}</textarea>
+              <label>Reviewer Notes</label>
+              <textarea name="reviewer_notes" rows="2">{{ approval.reviewer_notes or '' }}</textarea>
+              <div class="diag-actions">
+                <button type="submit">Update</button>
+              </div>
+            </form>
+            <form action="/agents/{{ agent.id }}/approvals/{{ approval.id }}/delete" method="post" class="inline-form">
+              <button type="submit" class="secondary">Delete</button>
+            </form>
           </li>
           {% else %}
           <li>No approval items.</li>
@@ -58,10 +154,34 @@
       </article>
 
       <article class="card">
-        <h2>Audit Trail</h2>
+        <h2>Audit Trail (Editable)</h2>
         <ul class="stack-list">
           {% for item in logs %}
-          <li>{{ item.timestamp }} | {{ item.action_type }} | {{ item.output_summary }}</li>
+          <li>
+            <strong>{{ item.timestamp }} | log #{{ item.id }}</strong>
+            <form action="/agents/{{ agent.id }}/audit/{{ item.id }}/update" method="post" class="stack-form">
+              <label>Status</label>
+              <select name="status">
+                {% for s in ['completed','failed','error','pending_approval','approved','rejected'] %}
+                <option value="{{ s }}" {% if item.status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <label>Action Type</label>
+              <input name="action_type" value="{{ item.action_type }}">
+              <label>Event Type</label>
+              <input name="event_type" value="{{ item.event_type }}">
+              <label>Input Summary</label>
+              <textarea name="input_summary" rows="2">{{ item.input_summary }}</textarea>
+              <label>Output Summary</label>
+              <textarea name="output_summary" rows="3">{{ item.output_summary }}</textarea>
+              <label>Error Message</label>
+              <textarea name="error_message" rows="2">{{ item.error_message or '' }}</textarea>
+              <button type="submit">Update</button>
+            </form>
+            <form action="/agents/{{ agent.id }}/audit/{{ item.id }}/delete" method="post" class="inline-form">
+              <button type="submit" class="secondary">Delete</button>
+            </form>
+          </li>
           {% else %}
           <li>No runs logged yet.</li>
           {% endfor %}

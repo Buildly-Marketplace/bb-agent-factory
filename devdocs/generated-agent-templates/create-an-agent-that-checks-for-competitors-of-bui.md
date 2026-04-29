@@ -12,7 +12,7 @@ objective: Create an agent that checks for competitors of Buildly https://www.bu
   and items
 allowed_tools:
 - web_research
-schedule: null
+schedule: daily 08:00
 permissions: {}
 test_cases:
 - New agents are created as draft.

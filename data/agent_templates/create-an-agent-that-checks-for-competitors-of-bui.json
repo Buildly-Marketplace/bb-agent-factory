@@ -9,7 +9,7 @@
     "web_research"
   ],
   "memory_scope": "local_markdown",
-  "schedule": null,
+  "schedule": "daily 08:00",
   "approval_required": true,
   "can_create_agents": true,
   "can_modify_templates": false,

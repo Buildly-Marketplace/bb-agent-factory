@@ -11,13 +11,40 @@
     <a class="back-link" href="/">Back to dashboard</a>
     <section class="card">
       <h1>Audit Log</h1>
-      <ul class="stack-list">
-        {% for item in logs %}
-        <li>{{ item.timestamp }} | {{ item.event_type }} | {{ item.status }} | run {{ item.run_id or '-' }} | action {{ item.action_id or '-' }}</li>
-        {% else %}
-        <li>No audit events yet.</li>
-        {% endfor %}
-      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Agent</th>
+            <th>Event</th>
+            <th>Status</th>
+            <th>Action</th>
+            <th>Run</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in logs %}
+          <tr>
+            <td>{{ item.timestamp }}</td>
+            <td>
+              {% if item.agent_id %}
+              <a href="/agents/{{ item.agent_id }}">Agent {{ item.agent_id }}</a>
+              {% else %}
+              -
+              {% endif %}
+            </td>
+            <td>{{ item.event_type }}</td>
+            <td>{{ item.status }}</td>
+            <td>{{ item.action_type }}</td>
+            <td>{{ item.run_id or '-' }}</td>
+            <td>{{ item.output_summary[:180] }}{% if item.output_summary|length > 180 %}...{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7">No audit events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </section>
   </main>
 </body>
