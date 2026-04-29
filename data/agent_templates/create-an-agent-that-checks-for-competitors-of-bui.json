@@ -1,0 +1,29 @@
+{
+  "id": "create-an-agent-that-checks-for-competitors-of-bui",
+  "name": "Prime Objective Agent",
+  "description": "Prime-generated template for: Create an agent that checks for competitors of Buildly https://www.buildly.io and stores them in a list with urls contact information and similar traits, features and items.",
+  "category": "primary_objective",
+  "objective": "Create an agent that checks for competitors of Buildly https://www.buildly.io and stores them in a list with urls contact information and similar traits, features and items",
+  "system_prompt": "You are a governed primary_objective agent. Objective: Create an agent that checks for competitors of Buildly https://www.buildly.io and stores them in a list with urls contact information and similar traits, features and items. You must remain local-first, log every action, avoid unsafe permission escalation, and require human approval before activation or external effects.",
+  "allowed_tools": [
+    "web_research"
+  ],
+  "memory_scope": "local_markdown",
+  "schedule": null,
+  "approval_required": true,
+  "can_create_agents": true,
+  "can_modify_templates": false,
+  "can_send_external_messages": false,
+  "can_write_files": false,
+  "can_execute_code": false,
+  "max_runtime_seconds": 300,
+  "max_llm_tokens_per_run": 8000,
+  "test_cases": [
+    "New agents are created as draft.",
+    "Unsafe permissions are rejected.",
+    "Schedule must remain toggleable and visible."
+  ],
+  "status": "draft",
+  "permissions": {},
+  "template_version": 1
+}

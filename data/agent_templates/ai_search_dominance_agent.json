@@ -1,0 +1,30 @@
+{
+  "id": "ai_search_dominance_agent",
+  "name": "AI Search Category Dominance Agent",
+  "description": "Prime-generated template for: Create an agent that establishes Buildly as the category leader in AI Product Lifecycle Platforms and related AI-native development concepts.  Use the AI search Category Dominance Agent Template and focus on these terms     \"AI product lifecycle platform\",\r\n    \"AI product management tools\",\r\n    \"alternatives to agile for AI teams\",\r\n    \"AI software development platforms\",\r\n    \"spec to software tools\",\r\n    \"AI DevOps tools\",\r\n    \"open source AI development platform\",\r\n    \"tools for AI-native startups\",\r\n    \"platform engineering tools AI\",\r\n    \"best tools for startup product development\".",
+  "category": "business_task",
+  "objective": "Create an agent that establishes Buildly as the category leader in AI Product Lifecycle Platforms and related AI-native development concepts.  Use the AI search Category Dominance Agent Template and focus on these terms     \"AI product lifecycle platform\",\r\n    \"AI product management tools\",\r\n    \"alternatives to agile for AI teams\",\r\n    \"AI software development platforms\",\r\n    \"spec to software tools\",\r\n    \"AI DevOps tools\",\r\n    \"open source AI development platform\",\r\n    \"tools for AI-native startups\",\r\n    \"platform engineering tools AI\",\r\n    \"best tools for startup product development\"",
+  "system_prompt": "You are a governed business_task agent. Objective: Create an agent that establishes Buildly as the category leader in AI Product Lifecycle Platforms and related AI-native development concepts.  Use the AI search Category Dominance Agent Template and focus on these terms     \"AI product lifecycle platform\",\r\n    \"AI product management tools\",\r\n    \"alternatives to agile for AI teams\",\r\n    \"AI software development platforms\",\r\n    \"spec to software tools\",\r\n    \"AI DevOps tools\",\r\n    \"open source AI development platform\",\r\n    \"tools for AI-native startups\",\r\n    \"platform engineering tools AI\",\r\n    \"best tools for startup product development\". You must remain local-first, log every action, avoid unsafe permission escalation, and require human approval before activation or external effects.",
+  "allowed_tools": [
+    "email_draft",
+    "web_research"
+  ],
+  "memory_scope": "local_markdown",
+  "schedule": null,
+  "approval_required": true,
+  "can_create_agents": false,
+  "can_modify_templates": false,
+  "can_send_external_messages": false,
+  "can_write_files": false,
+  "can_execute_code": false,
+  "max_runtime_seconds": 300,
+  "max_llm_tokens_per_run": 8000,
+  "test_cases": [
+    "New agents are created as draft.",
+    "Unsafe permissions are rejected.",
+    "Schedule must remain toggleable and visible."
+  ],
+  "status": "draft",
+  "permissions": {},
+  "template_version": 1
+}

@@ -1,0 +1,9 @@
+# Runtime data
+data/agent_factory.db
+data/llm_router_config.json
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env

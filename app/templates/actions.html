@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Actions</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="/">Back to dashboard</a>
+    <section class="card">
+      <h1>Actions</h1>
+      <ul class="stack-list">
+        {% for action in actions %}
+        <li>
+          <a href="/approvals/{{ action.id }}">{{ action.title }}</a><br>
+          <span>{{ action.action_type }} | {{ action.status }} | agent {{ action.source_agent_id }}</span>
+        </li>
+        {% else %}
+        <li>No actions yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,360 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap");
+
+:root {
+  --ink: #163145;
+  --paper: #f3efe5;
+  --panel: rgba(255, 252, 245, 0.9);
+  --line: #d4c8b2;
+  --accent: #c2431b;
+  --accent-soft: #f3b9a3;
+  --ok: #1f6b4a;
+  --warn: #a86a00;
+  --err: #982f2f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
+  background:
+    radial-gradient(circle at 5% 0%, rgba(242, 180, 126, 0.4) 0, transparent 35%),
+    radial-gradient(circle at 95% 10%, rgba(89, 144, 168, 0.2) 0, transparent 28%),
+    linear-gradient(180deg, #ece6d7 0%, var(--paper) 100%);
+  color: var(--ink);
+}
+
+.page-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.hero-panel {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.hero-banner {
+  padding: 1.5rem;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(255, 252, 245, 0.95) 0%, rgba(248, 231, 211, 0.9) 100%);
+  box-shadow: 0 22px 48px rgba(18, 39, 57, 0.1);
+}
+
+.hero-panel.compact {
+  grid-template-columns: 1.5fr 1fr;
+}
+
+.card,
+.router-card,
+.nav-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 16px 36px rgba(16, 37, 66, 0.08);
+}
+
+.card,
+.router-card {
+  padding: 1.25rem;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Fraunces", Georgia, serif;
+  margin-top: 0;
+}
+
+.lede {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  max-width: 56rem;
+}
+
+.metric-row {
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+
+.metric-pill {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.5rem 0.8rem;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.76rem;
+  color: #5b6b77;
+}
+
+.llm-stack p {
+  margin: 0.3rem 0;
+}
+
+.compose-grid,
+.nav-grid {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.compose-grid {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.nav-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.nav-card {
+  padding: 1rem;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.nav-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(16, 37, 66, 0.14);
+}
+
+textarea,
+input,
+select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem;
+  background: #fff;
+  font: inherit;
+}
+
+label {
+  display: block;
+  margin: 0.7rem 0 0.3rem;
+  font-weight: 600;
+}
+
+button {
+  margin-top: 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: white;
+  padding: 0.8rem 1.2rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--ink);
+}
+
+button.ghost {
+  background: #f1e8d6;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.banner {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.banner.ok {
+  background: rgba(36, 127, 90, 0.12);
+  border-color: rgba(36, 127, 90, 0.35);
+}
+
+.banner.warn {
+  background: rgba(214, 141, 18, 0.12);
+  border-color: rgba(214, 141, 18, 0.35);
+}
+
+.diagnostic-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.diag-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.diag-ok {
+  border-left: 6px solid var(--ok);
+}
+
+.diag-warn {
+  border-left: 6px solid var(--warn);
+}
+
+.diag-error {
+  border-left: 6px solid var(--err);
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.diag-head h3 {
+  margin-bottom: 0;
+}
+
+.status-pill {
+  font-size: 0.72rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid;
+}
+
+.status-ok {
+  color: var(--ok);
+  border-color: rgba(31, 107, 74, 0.4);
+  background: rgba(31, 107, 74, 0.12);
+}
+
+.status-warn {
+  color: var(--warn);
+  border-color: rgba(168, 106, 0, 0.4);
+  background: rgba(168, 106, 0, 0.12);
+}
+
+.status-error {
+  color: var(--err);
+  border-color: rgba(152, 47, 47, 0.4);
+  background: rgba(152, 47, 47, 0.12);
+}
+
+.diag-meta {
+  color: #455968;
+  font-size: 0.92rem;
+}
+
+.diag-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+
+.assist-form {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--line);
+}
+
+.muted {
+  color: #5b6b77;
+  font-size: 0.9rem;
+}
+
+.warn-text {
+  color: var(--err);
+}
+
+.stack-list.compact {
+  gap: 0.35rem;
+}
+
+.card.inset {
+  margin-top: 1rem;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.stack-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.stack-form,
+.inline-form {
+  display: inline-block;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f4efe2;
+  padding: 1rem;
+  border-radius: 14px;
+}
+
+.ok-text {
+  color: var(--ok);
+}
+
+.diff-view {
+  background: #1e2430;
+  color: #cdd6f4;
+  border-radius: 14px;
+  padding: 1rem;
+  font-size: 0.85rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+@media (max-width: 800px) {
+  .page-shell {
+    padding: 1rem;
+  }
+
+  .hero-panel,
+  .hero-panel.compact {
+    grid-template-columns: 1fr;
+  }
+
+  .diag-actions {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ agent.name }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell detail-shell">
+    <a class="back-link" href="/">Back to dashboard</a>
+    <section class="hero-panel compact">
+      <div>
+        <p class="eyebrow">{{ agent.category }}</p>
+        <h1>{{ agent.name }}</h1>
+        <p class="lede">{{ agent.objective }}</p>
+      </div>
+      <div class="router-card">
+        <p>Status: {{ agent.status }}</p>
+        <p>Tools: {{ agent.allowed_tools_csv }}</p>
+        <p>Schedule: {{ agent.schedule or 'manual only' }}</p>
+        <p>Approval Required: {{ agent.approval_required }}</p>
+      </div>
+    </section>
+
+    <section class="compose-grid">
+      <article class="card">
+        <h2>Actions</h2>
+        <form action="/agents/{{ agent.id }}/run" method="post" class="stack-form">
+          <input name="target_path" value="." />
+          <button type="submit">Run Once</button>
+        </form>
+        <form action="/agents/{{ agent.id }}/toggle-schedule" method="post">
+          <button type="submit">{{ 'Disable Schedule' if agent.schedule_enabled else 'Enable Schedule' }}</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Permissions</h2>
+        <pre>{{ agent.permissions_yaml }}</pre>
+      </article>
+    </section>
+
+    <section class="compose-grid">
+      <article class="card">
+        <h2>Approval Queue</h2>
+        <ul class="stack-list">
+          {% for approval in approvals %}
+          <li>
+            <strong>{{ approval.approval_type }}</strong>
+            <span>{{ approval.status }}</span>
+            <pre>{{ approval.proposed_payload }}</pre>
+          </li>
+          {% else %}
+          <li>No approval items.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Audit Trail</h2>
+        <ul class="stack-list">
+          {% for item in logs %}
+          <li>{{ item.timestamp }} | {{ item.action_type }} | {{ item.output_summary }}</li>
+          {% else %}
+          <li>No runs logged yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

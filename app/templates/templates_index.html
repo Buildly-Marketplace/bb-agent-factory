@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Templates</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="/">Back to dashboard</a>
+    <section class="card">
+      <h1>Templates</h1>
+      <ul class="stack-list">
+        {% for template in templates %}
+        <li>
+          <strong>{{ template.name }}</strong><br>
+          <span>{{ template.id }} | {{ template.category }} | {{ template.status }}</span>
+        </li>
+        {% else %}
+        <li>No templates available.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

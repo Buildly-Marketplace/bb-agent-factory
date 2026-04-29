@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prime Agent Factory</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero-panel hero-banner">
+      <div>
+        <p class="eyebrow">Buildly Prime</p>
+        <h1>Agent Factory Control Deck</h1>
+        <p class="lede">Create governed agents, inspect template health, and auto-fix scheduling/template mismatches with confidence scoring.</p>
+        <div class="metric-row">
+          <div class="metric-pill">
+            <span class="metric-label">Active Agents</span>
+            <strong>{{ agents|selectattr('status', 'equalto', 'active')|list|length }}</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">Pending Approvals</span>
+            <strong>{{ pending_actions|length }}</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">Diagnostics</span>
+            <strong>{{ diagnostics|length }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="router-card llm-stack">
+        <h2>LLM Router Status</h2>
+        <p><strong>Primary:</strong> {{ llm_metadata.local_default_model }}</p>
+        <p><strong>Coding:</strong> {{ llm_metadata.coding_model }}</p>
+        <p><strong>Large Task:</strong> {{ llm_metadata.large_task_model }}</p>
+        <p><strong>Ollama:</strong> {{ llm_metadata.ollama_base_url }}</p>
+        <p><strong>Reachability:</strong> {{ 'reachable' if llm_metadata.ollama_reachable else 'unreachable' }}</p>
+        {% if llm_metadata.ollama_error %}<p class="warn-text">{{ llm_metadata.ollama_error }}</p>{% endif %}
+        {% if not llm_metadata.fallback_configured %}<p class="warn-text">No secondary fallback model is configured.</p>{% endif %}
+      </div>
+    </section>
+
+    {% if diagnostic_notice %}
+    <section class="banner ok">{{ diagnostic_notice }}</section>
+    {% endif %}
+    {% if diagnostic_warning %}
+    <section class="banner warn">{{ diagnostic_warning }}</section>
+    {% endif %}
+
+    <section class="nav-grid">
+      <a class="nav-card" href="#diagnostics">Diagnostics</a>
+      <a class="nav-card" href="#create-agent">Create Agent</a>
+      <a class="nav-card" href="#settings">LLM Settings</a>
+      <a class="nav-card" href="#agents">Agents</a>
+      <a class="nav-card" href="#templates-health">Template Health</a>
+      <a class="nav-card" href="/approvals">Approval Queue</a>
+      <a class="nav-card" href="/actions">Actions</a>
+      <a class="nav-card" href="/audit-log">Audit Log</a>
+    </section>
+
+    <section class="card" id="diagnostics">
+      <h2>Template & Agent Diagnostics</h2>
+      <p class="muted">Use auto-fix for high-confidence issues. If confidence is low, use Assist with your hints and the system will apply validated updates.</p>
+      <div class="diagnostic-grid">
+        {% for item in diagnostics %}
+        <article class="diag-card diag-{{ item.status }}">
+          <div class="diag-head">
+            <h3>{{ item.agent.name }}</h3>
+            <span class="status-pill status-{{ item.status }}">{{ item.status|upper }}</span>
+          </div>
+          <p class="diag-meta">Template: {{ item.agent.template_id }} | Runs: {{ item.run_count }} | Pending approvals: {{ item.pending_action_count }} | Failed events: {{ item.failed_event_count }}</p>
+          <ul class="stack-list compact">
+            {% for issue in item.issues %}
+            <li>{{ issue }}</li>
+            {% endfor %}
+          </ul>
+
+          <div class="diag-actions">
+            <form action="/diagnostics/agent/{{ item.agent.id }}/autofix" method="post" class="inline-form">
+              <button type="submit">Auto-Fix (Safe)</button>
+            </form>
+            <form action="/diagnostics/agent/{{ item.agent.id }}/ai" method="post" class="inline-form">
+              <button type="submit" class="secondary">AI Debug</button>
+            </form>
+          </div>
+
+          <form action="/diagnostics/agent/{{ item.agent.id }}/assist" method="post" class="assist-form">
+            <label for="template_hint_{{ item.agent.id }}">Template ID Hint</label>
+            <input id="template_hint_{{ item.agent.id }}" name="template_id_hint" placeholder="example: lead-research-agent">
+            <label for="schedule_hint_{{ item.agent.id }}">Agent Schedule Hint</label>
+            <input id="schedule_hint_{{ item.agent.id }}" name="schedule_hint" placeholder="daily 08:00 or weekly friday 09:00">
+            <label for="template_schedule_hint_{{ item.agent.id }}">Template Schedule Hint</label>
+            <input id="template_schedule_hint_{{ item.agent.id }}" name="template_schedule_hint" placeholder="daily 08:00">
+            <button type="submit" class="ghost">Assist and Apply</button>
+          </form>
+
+          {% if item.latest_run %}
+          <p class="muted">Latest run: {{ item.latest_run.created_at }} ({{ item.latest_run.status }})</p>
+          {% else %}
+          <p class="muted">Latest run: never</p>
+          {% endif %}
+        </article>
+        {% else %}
+        <p>No agents available for diagnostics.</p>
+        {% endfor %}
+      </div>
+
+      {% if diagnostic_ai_result %}
+      <article class="card inset">
+        <h3>AI Debug Recommendation</h3>
+        <p><strong>Status:</strong> {{ diagnostic_ai_result.status }}</p>
+        <p><strong>Model:</strong> {{ diagnostic_ai_result.model }}</p>
+        <p>{{ diagnostic_ai_result.summary }}</p>
+        {% if diagnostic_ai_result.warning %}
+        <p class="warn-text">{{ diagnostic_ai_result.warning }}</p>
+        {% endif %}
+      </article>
+      {% endif %}
+    </section>
+
+    <section class="compose-grid" id="create-agent">
+      <article class="card action-card">
+        <h2>Create Agent</h2>
+        <form action="/agents/create" method="post">
+          <textarea name="request_text" rows="5" placeholder="Create an agent that checks GitHub repos every Friday, finds stale issues, summarizes risks, and drafts tickets."></textarea>
+          <button type="submit">Propose Draft Agent</button>
+        </form>
+      </article>
+
+      <article class="card" id="templates-health">
+        <h2>Template Health</h2>
+        <ul class="stack-list">
+          {% for item in template_diagnostics %}
+          <li>
+            <strong>{{ item.template.name }}</strong>
+            <span>{{ item.template.id }} | in use: {{ item.in_use_count }} | status: {{ item.status }}</span>
+            <span>{{ item.notes|join(' ') }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="compose-grid" id="settings">
+      <article class="card">
+        <h2>Ollama Settings</h2>
+        <form action="/settings/llm/test" method="post">
+          <label for="base_url">Ollama Base URL</label>
+          <input id="base_url" name="base_url" value="{{ llm_metadata.ollama_base_url }}">
+          <button type="submit">Test and Discover Models</button>
+        </form>
+        <form action="/settings/llm" method="post" class="stack-form">
+          <input type="hidden" name="base_url" value="{{ llm_metadata.ollama_base_url }}">
+          <label for="default_model">Default Model</label>
+          <select id="default_model" name="default_model">
+            {% for model in llm_metadata.available_models %}
+            <option value="{{ model.name }}" {% if model.name == llm_metadata.local_default_model %}selected{% endif %}>{{ model.name }} ({{ model.capability }})</option>
+            {% endfor %}
+          </select>
+          <label for="small_task_model">Small Task Model</label>
+          <select id="small_task_model" name="small_task_model">
+            {% for model in llm_metadata.available_models %}
+            <option value="{{ model.name }}" {% if model.name == llm_metadata.small_task_model %}selected{% endif %}>{{ model.name }} ({{ model.capability }})</option>
+            {% endfor %}
+          </select>
+          <label for="coding_model">Coding Model</label>
+          <select id="coding_model" name="coding_model">
+            {% for model in llm_metadata.available_models %}
+            <option value="{{ model.name }}" {% if model.name == llm_metadata.coding_model %}selected{% endif %}>{{ model.name }} ({{ model.capability }})</option>
+            {% endfor %}
+          </select>
+          <label for="large_task_model">Large Task Model</label>
+          <select id="large_task_model" name="large_task_model">
+            {% for model in llm_metadata.available_models %}
+            <option value="{{ model.name }}" {% if model.name == llm_metadata.large_task_model %}selected{% endif %}>{{ model.name }} ({{ model.capability }})</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Save Router Selection</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Discovered Models</h2>
+        <ul class="stack-list">
+          {% for model in llm_metadata.available_models %}
+          <li>
+            <strong>{{ model.name }}</strong>
+            <span>{{ model.family }} | {{ model.parameter_size }} | {{ model.capability }}</span>
+          </li>
+          {% else %}
+          <li>No models discovered yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="compose-grid" id="summary">
+      <article class="card">
+        <h2>Platform Summary</h2>
+        <ul class="stack-list">
+          <li>Active Agents: {{ agents|selectattr('status', 'equalto', 'active')|list|length }}</li>
+          <li>Draft Agents: {{ agents|selectattr('status', 'equalto', 'draft')|list|length }}</li>
+          <li>Pending Approvals: {{ pending_actions|length }}</li>
+          <li>Recent Runs: {{ recent_runs|length }}</li>
+          <li>Recent Outputs: {{ recent_outputs|length }}</li>
+          <li>Recent Executions: {{ recent_executions|length }}</li>
+        </ul>
+      </article>
+      <article class="card" id="templates">
+        <h2>Template Index</h2>
+        <ul class="stack-list">
+          {% for template in templates %}
+          <li>{{ template.id }} | {{ template.category }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="card" id="agents">
+      <h2>Agents</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Objective</th>
+            <th>Tools</th>
+            <th>Permissions</th>
+            <th>Schedule</th>
+            <th>Status</th>
+            <th>Last Run</th>
+            <th>Next Run</th>
+            <th>Approval</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for agent in agents %}
+          <tr>
+            <td><a href="/agents/{{ agent.id }}">{{ agent.name }}</a></td>
+            <td>{{ agent.category }}</td>
+            <td>{{ agent.objective }}</td>
+            <td>{{ agent.allowed_tools_csv }}</td>
+            <td><code>{{ agent.permissions_yaml[:80] }}{% if agent.permissions_yaml|length > 80 %}...{% endif %}</code></td>
+            <td>{{ agent.schedule or 'manual only' }}</td>
+            <td>{{ agent.status }}</td>
+            <td>{{ agent.last_run_at or 'never' }}</td>
+            <td>{{ agent.next_run_at or 'not scheduled' }}</td>
+            <td>{{ 'required' if agent.approval_required else 'no' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10">No agents yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="compose-grid">
+      <article class="card" id="outputs">
+        <h2>Recent Outputs</h2>
+        <ul class="stack-list">
+          {% for output in recent_outputs %}
+          <li>{{ output.created_at }} | {{ output.output_type }} | {{ output.summary }}</li>
+          {% else %}
+          <li>No outputs captured yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card" id="executions">
+        <h2>Recent Executions</h2>
+        <ul class="stack-list">
+          {% for action in recent_executions %}
+          <li>{{ action.created_at }} | {{ action.action_type }} | {{ action.status }} | <a href="/approvals/{{ action.id }}">view</a></li>
+          {% else %}
+          <li>No actions executed yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="compose-grid">
+      <article class="card" id="scheduled">
+        <h2>Scheduled Tasks</h2>
+        <ul class="stack-list">
+          {% for agent in agents %}
+          <li>{{ agent.name }}: {{ 'enabled' if agent.schedule_enabled else 'disabled' }}{% if agent.schedule %} ({{ agent.schedule }}){% endif %}</li>
+          {% else %}
+          <li>No schedules configured.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card" id="audit">
+        <h2>Audit Log</h2>
+        <ul class="stack-list">
+          {% for item in audit_logs %}
+          <li>{{ item.timestamp }} | {{ item.action_type }} | {{ item.status }}</li>
+          {% else %}
+          <li>No audit events yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

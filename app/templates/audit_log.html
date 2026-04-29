@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Log</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="/">Back to dashboard</a>
+    <section class="card">
+      <h1>Audit Log</h1>
+      <ul class="stack-list">
+        {% for item in logs %}
+        <li>{{ item.timestamp }} | {{ item.event_type }} | {{ item.status }} | run {{ item.run_id or '-' }} | action {{ item.action_id or '-' }}</li>
+        {% else %}
+        <li>No audit events yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

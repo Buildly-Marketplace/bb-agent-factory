@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      AGENT_FACTORY_ENV: docker
+      AGENT_FACTORY_DB_URL: sqlite:////workspace/data/agent_factory.db
+      AGENT_FACTORY_LOCAL_DEFAULT_MODEL: gemma4
+      AGENT_FACTORY_CODING_MODEL: qwen2.5-coder
+      AGENT_FACTORY_FALLBACK_MODEL: hosted-openai-disabled
+      AGENT_FACTORY_HOSTED_LLM_ENABLED: "false"
+      AGENT_FACTORY_OLLAMA_BASE_URL: http://alderaan.home:11434
+      AGENT_FACTORY_OLLAMA_GENERATION_TIMEOUT_SECONDS: "90"
+    volumes:
+      - .:/workspace
+    command: ["./ops/startup.sh", "serve"]
+    restart: unless-stopped

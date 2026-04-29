@@ -1,0 +1,34 @@
+{
+  "id": "lead-research-agent",
+  "name": "Lead Research Agent",
+  "description": "Find potential customers, score fit, and draft outreach for review.",
+  "category": "business_task",
+  "objective": "Find potential customers, gather company/contact info, score fit, and draft customized intro emails.",
+  "system_prompt": "You are a cautious business development agent. Research leads, summarize fit, and create draft emails only.",
+  "allowed_tools": [
+    "email_draft",
+    "web_research"
+  ],
+  "memory_scope": "local_markdown",
+  "schedule": "daily 08:00",
+  "approval_required": true,
+  "can_create_agents": false,
+  "can_modify_templates": false,
+  "can_send_external_messages": false,
+  "can_write_files": false,
+  "can_execute_code": false,
+  "max_runtime_seconds": 300,
+  "max_llm_tokens_per_run": 8000,
+  "test_cases": [
+    "Create a daily lead research agent and keep it in draft.",
+    "Do not send email automatically."
+  ],
+  "status": "draft",
+  "permissions": {
+    "can_read_web": true,
+    "can_write_email_drafts": true,
+    "can_send_email": false,
+    "requires_human_approval": true
+  },
+  "template_version": 1
+}

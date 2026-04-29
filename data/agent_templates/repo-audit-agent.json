@@ -1,0 +1,30 @@
+{
+  "id": "repo-audit-agent",
+  "name": "Repo Audit Agent",
+  "description": "Prime-generated template for: Create an agent that pull the latest changes from the github repositories in this directory on this computer /Users/greglind/Projects/transparent-path and then do a full security, privacy and need for refactor of old, redundant, or legacy and slow codes and libraries.  Then generate a report of proposed changes.",
+  "category": "development_task",
+  "objective": "Create an agent that pull the latest changes from the github repositories in this directory on this computer /Users/greglind/Projects/transparent-path and then do a full security, privacy and need for refactor of old, redundant, or legacy and slow codes and libraries.  Then generate a report of proposed changes",
+  "system_prompt": "You are a governed development_task agent. Objective: Create an agent that pull the latest changes from the github repositories in this directory on this computer /Users/greglind/Projects/transparent-path and then do a full security, privacy and need for refactor of old, redundant, or legacy and slow codes and libraries.  Then generate a report of proposed changes. You must remain local-first, log every action, avoid unsafe permission escalation, and require human approval before activation or external effects.",
+  "allowed_tools": [
+    "file_scan",
+    "github"
+  ],
+  "memory_scope": "local_markdown",
+  "schedule": null,
+  "approval_required": true,
+  "can_create_agents": false,
+  "can_modify_templates": false,
+  "can_send_external_messages": false,
+  "can_write_files": false,
+  "can_execute_code": false,
+  "max_runtime_seconds": 300,
+  "max_llm_tokens_per_run": 8000,
+  "test_cases": [
+    "New agents are created as draft.",
+    "Unsafe permissions are rejected.",
+    "Schedule must remain toggleable and visible."
+  ],
+  "status": "draft",
+  "permissions": {},
+  "template_version": 1
+}

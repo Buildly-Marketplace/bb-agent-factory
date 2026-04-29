@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Action {{ action.id }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell detail-shell">
+    <a class="back-link" href="/approvals">← Back to approvals</a>
+    <section class="hero-panel compact">
+      <div>
+        <p class="eyebrow">{{ action.action_type }}</p>
+        <h1>{{ action.title }}</h1>
+        <p class="lede">{{ action.summary }}</p>
+      </div>
+      <div class="router-card">
+        <p><strong>ID:</strong> {{ action.id }}</p>
+        <p><strong>Source Agent:</strong> {{ action.source_agent_id }}</p>
+        <p><strong>Run:</strong> {{ action.source_run_id }}</p>
+        <p><strong>Status:</strong> {{ action.status }}</p>
+        <p><strong>Created:</strong> {{ action.created_at }}</p>
+        {% if action.approved_at %}<p><strong>Approved:</strong> {{ action.approved_at }}</p>{% endif %}
+        {% if action.executed_at %}<p><strong>Executed:</strong> {{ action.executed_at }}</p>{% endif %}
+      </div>
+    </section>
+
+    {% if action.action_type == 'git_commit' %}
+    {% set payload = action.payload_json | tojson | safe %}
+    {% set p = action.payload_json | fromjson %}
+
+    <section class="card">
+      <h2>Proposed Commit</h2>
+      <div class="compose-grid">
+        <div>
+          <p><strong>Branch:</strong> <code>{{ p.branch }}</code></p>
+          <p><strong>Changed files:</strong> {{ p.changed_files | join(', ') or '(none detected yet)' }}</p>
+          <p><strong>Commit message:</strong></p>
+          <pre>{{ p.commit_message }}</pre>
+        </div>
+        <div>
+          {% if p.has_remote %}
+          <p><strong>Remote:</strong> {{ p.remote_url }}</p>
+          {% if p.pr_url_hint %}
+          <p><a href="{{ p.pr_url_hint }}" target="_blank">Open PR on GitHub ↗</a></p>
+          {% endif %}
+          {% else %}
+          <p class="warn-text">No remote is configured yet.</p>
+          <p class="muted">After approving the commit, add a remote and push manually:<br>
+          <code>git remote add origin &lt;your-repo-url&gt;</code><br>
+          <code>git push -u origin {{ p.branch }}</code></p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Diff Preview</h2>
+      <pre class="diff-view">{{ p.diff }}</pre>
+    </section>
+
+    <section class="card">
+      <h2>Actions</h2>
+      <div class="diag-actions">
+        {% if action.status == 'pending_approval' %}
+        <form action="/approvals/{{ action.id }}/approve" method="post" class="inline-form">
+          <input type="hidden" name="reason" value="Approved diagnostic commit">
+          <button type="submit">Approve Commit</button>
+        </form>
+        <form action="/approvals/{{ action.id }}/reject" method="post" class="inline-form">
+          <input name="reason" placeholder="Reason">
+          <button type="submit" class="secondary">Reject</button>
+        </form>
+        {% endif %}
+        {% if action.status == 'approved' %}
+        <form action="/approvals/{{ action.id }}/execute" method="post" class="inline-form">
+          <button type="submit">Execute Commit (local branch)</button>
+        </form>
+        {% if p.has_remote %}
+        <form action="/approvals/{{ action.id }}/push" method="post" class="inline-form">
+          <button type="submit" class="secondary">Execute Commit + Push</button>
+        </form>
+        {% endif %}
+        {% endif %}
+        {% if action.status == 'executed' %}
+        <p class="ok-text">Committed. Branch: <code>{{ p.branch }}</code></p>
+        {% if p.has_remote and p.pr_url_hint %}
+        <a href="{{ p.pr_url_hint }}" target="_blank"><button>Open Pull Request ↗</button></a>
+        {% endif %}
+        {% if not p.has_remote %}
+        <form action="/approvals/{{ action.id }}/push" method="post" class="inline-form">
+          <button type="submit" class="secondary">Push Branch</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+    </section>
+
+    {% if action.error_message %}
+    <section class="card">
+      <h2>Execution Result</h2>
+      <pre>{{ action.error_message }}</pre>
+    </section>
+    {% endif %}
+
+    {% else %}
+    <section class="card">
+      <h2>Payload</h2>
+      <pre>{{ action.payload_json }}</pre>
+      {% if action.error_message %}
+      <h2>Execution Result</h2>
+      <pre>{{ action.error_message }}</pre>
+      {% endif %}
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

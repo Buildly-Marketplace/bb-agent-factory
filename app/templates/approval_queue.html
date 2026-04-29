@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approval Queue</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="/">← Back to dashboard</a>
+    <section class="hero-panel compact">
+      <div>
+        <p class="eyebrow">Human Approval</p>
+        <h1>Approval Queue</h1>
+        <p class="lede">Action proposals flow through here before execution. Git commit proposals include a diff preview and push control.</p>
+      </div>
+    </section>
+
+    {% for label, items in [('Pending Approvals', grouped.pending), ('Approved, Not Executed', grouped.approved), ('Rejected', grouped.rejected), ('Executed', grouped.executed)] %}
+    <section class="card">
+      <h2>{{ label }}</h2>
+      <ul class="stack-list">
+        {% for action in items %}
+        <li>
+          <div class="diag-head">
+            <strong>{{ action.title }}</strong>
+            <span class="status-pill status-{{ 'warn' if action.status == 'pending_approval' else ('ok' if action.status in ('executed', 'approved') else 'error') }}">{{ action.status }}</span>
+            {% if action.action_type in ('git_commit', 'git_push') %}
+            <span class="status-pill status-ok">GIT</span>
+            {% endif %}
+          </div>
+          <p class="diag-meta">Agent: {{ action.source_agent_id }} | Type: {{ action.action_type }} | Created: {{ action.created_at }}</p>
+          <p class="muted">{{ action.summary }}</p>
+          {% if action.action_type == 'git_commit' %}
+          {% set p = action.payload_json | fromjson %}
+          <p class="muted">Branch: <code>{{ p.branch }}</code> | Files: {{ p.changed_files | join(', ') or 'none staged yet' }}</p>
+          {% if p.pr_url_hint %}
+          <p><a href="{{ p.pr_url_hint }}" target="_blank">Open PR on GitHub ↗</a></p>
+          {% endif %}
+          {% endif %}
+          <div class="diag-actions">
+            {% if action.status == 'pending_approval' %}
+            <form action="/approvals/{{ action.id }}/approve" method="post" class="inline-form">
+              <input name="reason" placeholder="Reason for approval">
+              <button type="submit">Approve</button>
+            </form>
+            <form action="/approvals/{{ action.id }}/reject" method="post" class="inline-form">
+              <input name="reason" placeholder="Reason for rejection">
+              <button type="submit" class="secondary">Reject</button>
+            </form>
+            {% endif %}
+            {% if action.status == 'approved' %}
+            <form action="/approvals/{{ action.id }}/execute" method="post" class="inline-form">
+              <button type="submit">Execute</button>
+            </form>
+            {% if action.action_type == 'git_commit' %}
+            {% set p = action.payload_json | fromjson %}
+            {% if p.has_remote %}
+            <form action="/approvals/{{ action.id }}/push" method="post" class="inline-form">
+              <button type="submit" class="secondary">Commit + Push</button>
+            </form>
+            {% endif %}
+            {% endif %}
+            {% endif %}
+            {% if action.status == 'executed' and action.action_type == 'git_commit' %}
+            {% set p = action.payload_json | fromjson %}
+            {% if not p.has_remote %}
+            <form action="/approvals/{{ action.id }}/push" method="post" class="inline-form">
+              <button type="submit" class="ghost">Push Branch</button>
+            </form>
+            {% endif %}
+            {% if p.pr_url_hint %}
+            <a href="{{ p.pr_url_hint }}" target="_blank"><button>Open PR ↗</button></a>
+            {% endif %}
+            {% endif %}
+            <a href="/approvals/{{ action.id }}">View Details</a>
+          </div>
+        </li>
+        {% else %}
+        <li class="muted">No items.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </main>
+</body>
+</html>
