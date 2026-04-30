@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Output {{ output.id }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell detail-shell">
+    <a class="back-link" href="/">Back to dashboard</a>
+    <section class="hero-panel compact">
+      <div>
+        <p class="eyebrow">{{ output.output_type }}</p>
+        <h1>Research Output Report</h1>
+        <p class="lede">{{ output.summary }}</p>
+      </div>
+      <div class="router-card">
+        <p><strong>Output ID:</strong> {{ output.id }}</p>
+        <p><strong>Agent ID:</strong> {{ output.agent_id }}</p>
+        <p><strong>Run ID:</strong> {{ output.run_id }}</p>
+        <p><strong>Confidence:</strong> {{ output.confidence_score }}</p>
+        <p><strong>Created:</strong> {{ output.created_at }}</p>
+        <p><a href="/runs/{{ output.run_id }}/report">Open full run report</a></p>
+      </div>
+    </section>
+
+    <section class="card report-wrapper">
+      {{ report_html | safe }}
+    </section>
+
+    <section class="compose-grid">
+      <article class="card">
+        <h2>Request Deep Dive Analysis</h2>
+        <p class="muted">Use this when you need a longer, more detailed repository/code inspection after the initial report.</p>
+        <form action="/outputs/{{ output.id }}/request-deep-dive" method="post" class="stack-form">
+          <label for="repo_path">Repository Path</label>
+          <input id="repo_path" name="repo_path" value="{{ repo_path_hint or '.' }}">
+
+          <label for="focus">Focus Area</label>
+          <input id="focus" name="focus" placeholder="security hotspots, duplicate auth logic, missing tests">
+
+          <button type="submit">Queue Deep Dive (Approval Required)</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Cloud-Native Multi-Repo Analysis</h2>
+        <p class="muted">Analyze multiple repositories together to map shared libraries, model/view hotspots, and cross-repo inefficiencies.</p>
+        <form action="/outputs/{{ output.id }}/request-cloud-multi-repo-analysis" method="post" class="stack-form">
+          <label for="repo_paths_csv">Repository Paths (CSV)</label>
+          <input id="repo_paths_csv" name="repo_paths_csv" value="{{ repo_targets_hint or repo_path_hint or '.' }}" placeholder="., ../repo-a, ../repo-b">
+
+          <label for="cloud_focus">Focus Area</label>
+          <input id="cloud_focus" name="focus" placeholder="cross-repo models/views, shared libraries, API boundaries">
+
+          <button type="submit">Queue Multi-Repo Analysis (Approval Required)</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Handoff to bb-agent-manager</h2>
+        <p class="muted">Create a handoff packet that asks bb-agent-manager to open repositories and display proposed problems/fixes.</p>
+        <form action="/outputs/{{ output.id }}/handoff/bb-agent-manager" method="post" class="stack-form">
+          <label for="repo_targets_csv">Repository Targets (CSV paths)</label>
+          <input id="repo_targets_csv" name="repo_targets_csv" value="{{ repo_targets_hint or '' }}" placeholder="., ../repo-a, /path/to/repo-b">
+
+          <button type="submit">Queue bb-agent-manager Handoff (Approval Required)</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Raw JSON Payload</h2>
+      <pre>{{ output.payload_json }}</pre>
+    </section>
+  </main>
+</body>
+</html>

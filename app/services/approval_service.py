@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.action import ActionRecord
+from app.models.output import AgentOutputRecord
 from app.models.approval_decision import ApprovalDecisionRecord
 from app.schemas.action import ActionCreate
 from app.services.action_engine import ActionEngine
@@ -111,6 +112,7 @@ class ApprovalService:
         try:
             action = self.engine.execute(action)
             self.db.add(action)
+            self._persist_output_from_action(action)
             self.db.commit()
             self.db.refresh(action)
             self.audit.log(
@@ -148,6 +150,38 @@ class ApprovalService:
                 error_message=str(exc),
             )
             raise
+
+    def _persist_output_from_action(self, action: ActionRecord) -> None:
+        if action.action_type not in {"run_deep_repo_analysis", "run_cloud_multi_repo_analysis", "handoff_bb_agent_manager"}:
+            return
+
+        try:
+            payload = json.loads(action.error_message or "{}")
+        except json.JSONDecodeError:
+            payload = {"raw_text": action.error_message or ""}
+
+        if action.action_type == "run_deep_repo_analysis":
+            output_type = "deep_repo_audit"
+            summary = str(payload.get("executive_summary", "Deep-dive analysis executed."))
+            confidence = 0.85
+        elif action.action_type == "run_cloud_multi_repo_analysis":
+            output_type = "cloud_multi_repo_audit"
+            summary = str(payload.get("executive_summary", "Cloud multi-repo analysis executed."))
+            confidence = 0.82
+        else:
+            output_type = "bb_agent_manager_handoff"
+            summary = "bb-agent-manager handoff packet created."
+            confidence = 0.8
+
+        record = AgentOutputRecord(
+            agent_id=action.source_agent_id,
+            run_id=action.source_run_id,
+            output_type=output_type,
+            summary=summary,
+            payload_json=json.dumps(payload),
+            confidence_score=confidence,
+        )
+        self.db.add(record)
 
     def _require_action(self, action_id: int) -> ActionRecord:
         action = self.get_action(action_id)

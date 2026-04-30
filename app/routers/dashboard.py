@@ -19,6 +19,8 @@ from app.models.output import AgentOutputRecord
 from app.models.approval import ApprovalRecord
 from app.models.audit_log import AuditLogRecord
 from app.runtime import llm_router, load_registry, run_scheduled_agent, scheduler, templates
+from app.schemas.action import ActionCreate
+from app.services.report_formatter import build_output_report_html, parse_payload_json
 from app.services.approval_service import ApprovalService
 from app.services.git_action import GitActionService
 from app.services.scheduler import parse_schedule
@@ -554,6 +556,326 @@ def execute_action(action_id: int, db: Session = Depends(get_db)) -> RedirectRes
 def actions_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     actions = db.scalars(select(ActionRecord).order_by(ActionRecord.created_at.desc())).all()
     return templates.TemplateResponse(request, "actions.html", {"actions": actions})
+
+
+@router.get("/outputs/{output_id}", response_class=HTMLResponse)
+def output_detail(output_id: int, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    output = db.get(AgentOutputRecord, output_id)
+    if output is None:
+        raise HTTPException(status_code=404, detail="Output not found")
+    payload_data = parse_payload_json(output.payload_json)
+    repo_path_hint = str(payload_data.get("repo_path", ".")) if isinstance(payload_data, dict) else "."
+    repo_targets_hint = ""
+    if isinstance(payload_data, dict):
+        repo_candidates = []
+        value = payload_data.get("repo_path")
+        if value:
+            repo_candidates.append(str(value))
+        repo_targets_hint = ", ".join(repo_candidates)
+
+    report_html = build_output_report_html(output.output_type, output.summary, output.payload_json)
+    return templates.TemplateResponse(
+        request,
+        "output_detail.html",
+        {
+            "output": output,
+            "report_html": report_html,
+            "payload_data": payload_data,
+            "repo_path_hint": repo_path_hint,
+            "repo_targets_hint": repo_targets_hint,
+        },
+    )
+
+
+@router.get("/runs/{run_id}/report", response_class=HTMLResponse)
+def run_report(run_id: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    run = db.scalars(select(AgentRunRecord).where(AgentRunRecord.run_id == run_id)).first()
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+
+    outputs = db.scalars(
+        select(AgentOutputRecord)
+        .where(AgentOutputRecord.run_id == run_id)
+        .order_by(AgentOutputRecord.created_at.asc())
+    ).all()
+    report_rows = [
+        {
+            "output": item,
+            "report_html": build_output_report_html(item.output_type, item.summary, item.payload_json),
+        }
+        for item in outputs
+    ]
+
+    repo_path_hint = "."
+    repo_targets_hint = ""
+    for item in outputs:
+        parsed = parse_payload_json(item.payload_json)
+        if not isinstance(parsed, dict):
+            continue
+        value = parsed.get("repo_path")
+        if value and repo_path_hint == ".":
+            repo_path_hint = str(value)
+        if value and not repo_targets_hint:
+            repo_targets_hint = str(value)
+
+    return templates.TemplateResponse(
+        request,
+        "run_report.html",
+        {
+            "run": run,
+            "report_rows": report_rows,
+            "output_count": len(outputs),
+            "repo_path_hint": repo_path_hint,
+            "repo_targets_hint": repo_targets_hint,
+        },
+    )
+
+
+@router.post("/outputs/{output_id}/request-deep-dive")
+def request_output_deep_dive(
+    output_id: int,
+    repo_path: str = Form("."),
+    focus: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    output = db.get(AgentOutputRecord, output_id)
+    if output is None:
+        raise HTTPException(status_code=404, detail="Output not found")
+
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(output.agent_id),
+            source_run_id=output.run_id,
+            action_type="run_deep_repo_analysis",
+            title=f"Deep dive repo inspection for output #{output.id}",
+            summary="Perform a longer, detailed code/repository inspection using static tools + LLM synthesis.",
+            payload={
+                "source_run_id": output.run_id,
+                "source_output_id": output.id,
+                "repo_path": repo_path.strip() or ".",
+                "focus": focus.strip(),
+                "report_summary": {"output_type": output.output_type, "summary": output.summary},
+                "report_payload": parse_payload_json(output.payload_json),
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
+
+
+@router.post("/runs/{run_id}/request-deep-dive")
+def request_run_deep_dive(
+    run_id: str,
+    repo_path: str = Form("."),
+    focus: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    run = db.scalars(select(AgentRunRecord).where(AgentRunRecord.run_id == run_id)).first()
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+
+    outputs = db.scalars(select(AgentOutputRecord).where(AgentOutputRecord.run_id == run_id)).all()
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(run.agent_id),
+            source_run_id=run_id,
+            action_type="run_deep_repo_analysis",
+            title=f"Deep dive repo inspection for run {run_id[:10]}",
+            summary="Perform a longer, detailed code/repository inspection using static tools + LLM synthesis.",
+            payload={
+                "source_run_id": run_id,
+                "repo_path": repo_path.strip() or ".",
+                "focus": focus.strip(),
+                "report_summary": {
+                    "run_summary": run.summary,
+                    "output_count": len(outputs),
+                    "output_summaries": [item.summary for item in outputs[:15]],
+                },
+                "report_payload": {
+                    "output_ids": [item.id for item in outputs],
+                    "output_types": [item.output_type for item in outputs],
+                },
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
+
+
+@router.post("/outputs/{output_id}/handoff/bb-agent-manager")
+def request_output_handoff(
+    output_id: int,
+    repo_targets_csv: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    output = db.get(AgentOutputRecord, output_id)
+    if output is None:
+        raise HTTPException(status_code=404, detail="Output not found")
+
+    payload = parse_payload_json(output.payload_json)
+    repo_targets = [item.strip() for item in repo_targets_csv.split(",") if item.strip()]
+    if isinstance(payload, dict):
+        repo_path = payload.get("repo_path")
+        if repo_path:
+            text_value = str(repo_path)
+            if text_value not in repo_targets:
+                repo_targets.append(text_value)
+
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(output.agent_id),
+            source_run_id=output.run_id,
+            action_type="handoff_bb_agent_manager",
+            title=f"Handoff output #{output.id} to bb-agent-manager",
+            summary="Package report and proposed problems/fixes for bb-agent-manager development workflow.",
+            payload={
+                "source_run_id": output.run_id,
+                "source_output_id": output.id,
+                "repo_targets": repo_targets,
+                "report_summary": {"output_type": output.output_type, "summary": output.summary},
+                "report_payload": payload,
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
+
+
+@router.post("/outputs/{output_id}/request-cloud-multi-repo-analysis")
+def request_output_cloud_multi_repo_analysis(
+    output_id: int,
+    repo_paths_csv: str = Form(""),
+    focus: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    output = db.get(AgentOutputRecord, output_id)
+    if output is None:
+        raise HTTPException(status_code=404, detail="Output not found")
+
+    payload = parse_payload_json(output.payload_json)
+    repo_paths = [item.strip() for item in repo_paths_csv.split(",") if item.strip()]
+    if isinstance(payload, dict) and payload.get("repo_path"):
+        candidate = str(payload.get("repo_path"))
+        if candidate not in repo_paths:
+            repo_paths.append(candidate)
+
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(output.agent_id),
+            source_run_id=output.run_id,
+            action_type="run_cloud_multi_repo_analysis",
+            title=f"Cloud multi-repo analysis for output #{output.id}",
+            summary="Analyze multiple repositories together and map cross-repo risks, dependencies, models/views, and inefficiencies.",
+            payload={
+                "source_run_id": output.run_id,
+                "source_output_id": output.id,
+                "repo_paths": repo_paths,
+                "focus": focus.strip(),
+                "report_summary": {"output_type": output.output_type, "summary": output.summary},
+                "report_payload": payload,
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
+
+
+@router.post("/runs/{run_id}/handoff/bb-agent-manager")
+def request_run_handoff(
+    run_id: str,
+    repo_targets_csv: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    run = db.scalars(select(AgentRunRecord).where(AgentRunRecord.run_id == run_id)).first()
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+
+    outputs = db.scalars(select(AgentOutputRecord).where(AgentOutputRecord.run_id == run_id)).all()
+    repo_targets = [item.strip() for item in repo_targets_csv.split(",") if item.strip()]
+    for item in outputs:
+        payload = parse_payload_json(item.payload_json)
+        if isinstance(payload, dict) and payload.get("repo_path"):
+            candidate = str(payload.get("repo_path"))
+            if candidate not in repo_targets:
+                repo_targets.append(candidate)
+
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(run.agent_id),
+            source_run_id=run_id,
+            action_type="handoff_bb_agent_manager",
+            title=f"Handoff run {run_id[:10]} to bb-agent-manager",
+            summary="Package run report and proposed problems/fixes for bb-agent-manager development workflow.",
+            payload={
+                "source_run_id": run_id,
+                "repo_targets": repo_targets,
+                "report_summary": {
+                    "run_summary": run.summary,
+                    "output_count": len(outputs),
+                    "output_summaries": [item.summary for item in outputs[:20]],
+                },
+                "report_payload": {
+                    "outputs": [
+                        {
+                            "id": item.id,
+                            "output_type": item.output_type,
+                            "summary": item.summary,
+                            "payload": parse_payload_json(item.payload_json),
+                        }
+                        for item in outputs
+                    ]
+                },
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
+
+
+@router.post("/runs/{run_id}/request-cloud-multi-repo-analysis")
+def request_run_cloud_multi_repo_analysis(
+    run_id: str,
+    repo_paths_csv: str = Form(""),
+    focus: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    run = db.scalars(select(AgentRunRecord).where(AgentRunRecord.run_id == run_id)).first()
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+
+    outputs = db.scalars(select(AgentOutputRecord).where(AgentOutputRecord.run_id == run_id)).all()
+    repo_paths = [item.strip() for item in repo_paths_csv.split(",") if item.strip()]
+    for item in outputs:
+        payload = parse_payload_json(item.payload_json)
+        if isinstance(payload, dict) and payload.get("repo_path"):
+            candidate = str(payload.get("repo_path"))
+            if candidate not in repo_paths:
+                repo_paths.append(candidate)
+
+    action = ApprovalService(db).create_action(
+        ActionCreate(
+            source_agent_id=str(run.agent_id),
+            source_run_id=run_id,
+            action_type="run_cloud_multi_repo_analysis",
+            title=f"Cloud multi-repo analysis for run {run_id[:10]}",
+            summary="Analyze multiple repositories together and map cross-repo risks, dependencies, models/views, and inefficiencies.",
+            payload={
+                "source_run_id": run_id,
+                "repo_paths": repo_paths,
+                "focus": focus.strip(),
+                "report_summary": {
+                    "run_summary": run.summary,
+                    "output_count": len(outputs),
+                    "output_summaries": [item.summary for item in outputs[:20]],
+                },
+                "report_payload": {
+                    "output_types": [item.output_type for item in outputs],
+                },
+            },
+            requires_approval=True,
+        )
+    )
+    return RedirectResponse(url=f"/approvals/{action.id}", status_code=303)
 
 
 @router.get("/audit-log", response_class=HTMLResponse)

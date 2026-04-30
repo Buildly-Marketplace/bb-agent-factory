@@ -1,16 +1,25 @@
 from __future__ import annotations
 
+import subprocess
 from datetime import datetime
+from pathlib import Path
 
 from app.schemas.action import ActionCreate
 from app.schemas.output import BaseAgentOutput, GitHubIssueDraftOutput, RepoAuditOutput
 
 
 class RepoAuditExampleAgent:
-    def __init__(self, llm_router, static_tool_results: dict[str, str], repo_path: str) -> None:
+    def __init__(
+        self,
+        llm_router,
+        static_tool_results: dict[str, str],
+        repo_path: str,
+        file_summary: dict[str, object] | None = None,
+    ) -> None:
         self.llm_router = llm_router
         self.static_tool_results = static_tool_results
         self.repo_path = repo_path
+        self.file_summary = file_summary or {"file_count": 0, "sample_files": []}
 
     def run(self, *, agent_id: int, run_id: str) -> tuple[list[BaseAgentOutput], list[ActionCreate]]:
         now = datetime.utcnow()
@@ -19,11 +28,13 @@ class RepoAuditExampleAgent:
         llm_summary = self.llm_router.summarize_development_findings(
             objective="Audit local repository for security and maintainability risks",
             static_results=self.static_tool_results,
-            file_summary={"file_count": 0, "sample_files": []},
+            file_summary=self.file_summary,
         )
 
+        repo_reference = self._resolve_repo_reference(Path(self.repo_path))
+
         issue = GitHubIssueDraftOutput(
-            repo="buildly/example-app",
+            repo=repo_reference,
             title="Refactor duplicate authentication validation logic",
             description="The audit found duplicated validation logic in multiple files.",
             labels=["refactor", "tech-debt"],
@@ -66,3 +77,31 @@ class RepoAuditExampleAgent:
         ]
 
         return outputs, actions
+
+    def _resolve_repo_reference(self, repo_path: Path) -> str:
+        if not repo_path.exists():
+            return "unknown/local-repo"
+
+        command = ["git", "-C", str(repo_path), "config", "--get", "remote.origin.url"]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=5, check=False)
+        remote_url = (completed.stdout or "").strip()
+        if remote_url:
+            parsed = self._parse_remote_slug(remote_url)
+            if parsed:
+                return parsed
+
+        return f"local/{repo_path.resolve().name}"
+
+    def _parse_remote_slug(self, remote_url: str) -> str | None:
+        candidate = remote_url.strip().removesuffix(".git")
+        if ":" in candidate and "@" in candidate:
+            candidate = candidate.split(":", 1)[1]
+        if candidate.startswith("http://") or candidate.startswith("https://"):
+            parts = candidate.split("/")
+            if len(parts) >= 2:
+                tail = "/".join(parts[-2:])
+                if "/" in tail:
+                    return tail
+        if "/" in candidate:
+            return "/".join(candidate.split("/")[-2:])
+        return None

@@ -259,7 +259,7 @@
         <h2>Recent Outputs</h2>
         <ul class="stack-list">
           {% for output in recent_outputs %}
-          <li>{{ output.created_at }} | {{ output.output_type }} | {{ output.summary }}</li>
+          <li>{{ output.created_at }} | {{ output.output_type }} | {{ output.summary }} | <a href="/outputs/{{ output.id }}">report</a> | <a href="/runs/{{ output.run_id }}/report">run report</a></li>
           {% else %}
           <li>No outputs captured yet.</li>
           {% endfor %}
@@ -300,6 +300,17 @@
           {% endfor %}
         </ul>
       </article>
+    </section>
+
+    <section class="card">
+      <h2>Recent Runs</h2>
+      <ul class="stack-list">
+        {% for run in recent_runs %}
+        <li>{{ run.created_at }} | {{ run.status }} | {{ run.summary }} | <a href="/runs/{{ run.run_id }}/report">open report</a></li>
+        {% else %}
+        <li>No runs captured yet.</li>
+        {% endfor %}
+      </ul>
     </section>
   </main>
 </body>

@@ -344,6 +344,67 @@ pre {
   white-space: pre;
 }
 
+.report-wrapper {
+  overflow-x: auto;
+}
+
+.output-report {
+  display: grid;
+  gap: 1rem;
+}
+
+.report-section {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.9rem;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.report-section h3 {
+  margin-bottom: 0.6rem;
+}
+
+.report-dl {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 0.4rem 0.8rem;
+  margin: 0;
+}
+
+.report-dl dt {
+  font-weight: 700;
+}
+
+.report-dl dd {
+  margin: 0;
+}
+
+.report-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.report-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.report-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.report-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.8rem;
+}
+
 @media (max-width: 800px) {
   .page-shell {
     padding: 1rem;

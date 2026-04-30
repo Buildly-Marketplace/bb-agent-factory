@@ -16,6 +16,7 @@ from app.database import get_db
 from app.models.agent import AgentRecord
 from app.models.approval import ApprovalRecord
 from app.models.agent_run import AgentRunRecord
+from app.models.output import AgentOutputRecord
 from app.models.audit_log import AuditLogRecord
 from app.runtime import llm_router, load_registry, run_scheduled_agent, scheduler, templates, tool_registry
 from app.services.audit import AuditLogger
@@ -111,6 +112,13 @@ def agent_detail(agent_id: int, request: Request, db: Session = Depends(get_db))
             "last_run": None,
         }
 
+    outputs = db.scalars(
+        select(AgentOutputRecord)
+        .where(AgentOutputRecord.agent_id == agent.id)
+        .order_by(AgentOutputRecord.created_at.desc())
+        .limit(15)
+    ).all()
+
     if warnings:
         diagnostics["status"] = "error"
         diagnostics["issues"] = [*warnings, *diagnostics.get("issues", [])]
@@ -118,7 +126,7 @@ def agent_detail(agent_id: int, request: Request, db: Session = Depends(get_db))
     return templates.TemplateResponse(
         request,
         "agent_detail.html",
-        {"agent": agent, "approvals": approvals, "logs": logs, "diagnostics": diagnostics},
+        {"agent": agent, "approvals": approvals, "logs": logs, "diagnostics": diagnostics, "outputs": outputs},
     )
 
 

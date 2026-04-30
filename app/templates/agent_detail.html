@@ -57,7 +57,8 @@
 
         <h3>Run & Repair</h3>
         <form action="/agents/{{ agent.id }}/run" method="post" class="stack-form">
-          <input name="target_path" value="." />
+          <label for="target_path">Repository Path to Analyze</label>
+          <input id="target_path" name="target_path" value="." placeholder=". or /path/to/repository" />
           <button type="submit">Run Once</button>
         </form>
         <form action="/agents/{{ agent.id }}/repair" method="post">
@@ -149,6 +150,22 @@
           </li>
           {% else %}
           <li>No approval items.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Recent Outputs</h2>
+        <ul class="stack-list">
+          {% for output in outputs %}
+          <li>
+            <strong>{{ output.output_type }}</strong>
+            <span class="muted">{{ output.created_at }} | {{ output.summary }}</span>
+            <a href="/outputs/{{ output.id }}">View formatted report</a>
+            <a href="/runs/{{ output.run_id }}/report">View run report</a>
+          </li>
+          {% else %}
+          <li>No outputs captured for this agent yet.</li>
           {% endfor %}
         </ul>
       </article>

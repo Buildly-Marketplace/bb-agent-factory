@@ -17,6 +17,9 @@ ActionType = Literal[
     "write_file_proposal",
     "git_commit",
     "git_push",
+    "run_deep_repo_analysis",
+    "run_cloud_multi_repo_analysis",
+    "handoff_bb_agent_manager",
 ]
 
 

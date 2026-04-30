@@ -49,10 +49,12 @@ class AgentRunner:
         elif agent.category == "development_task":
             scan_root = Path(target_path or ".")
             static_results = self._run_static_tools(scan_root)
+            file_summary = self.tool_registry.file_scan().run({"path": str(scan_root)})
             output_models, action_models = RepoAuditExampleAgent(
                 self.llm_router,
                 static_tool_results=static_results,
                 repo_path=str(scan_root),
+                file_summary=file_summary,
             ).run(agent_id=agent.id, run_id=run_id)
         else:
             plan = self.llm_router.generate_plan(agent.category, agent.objective)

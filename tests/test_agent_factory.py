@@ -19,8 +19,10 @@ from app.models.audit_log import AuditLogRecord
 from app.services.llm_router import LLMRouter
 from app.config import settings
 from app.services.approval_service import ApprovalService
+from app.services.report_formatter import build_output_report_html
 from app.services.tool_registry import ToolRegistry
 from app.agents.runner import AgentRunner
+from app.agents.examples.repo_audit import RepoAuditExampleAgent
 
 
 def make_session(tmp_path: Path) -> tuple[Session, TemplateRegistry]:
@@ -313,3 +315,40 @@ def test_llm_router_reports_degraded_fallback_when_secondary_model_exists(tmp_pa
     assert result["hosted_fallback"] == "gpt-4.1-mini"
     assert result["fallback_used"] == "true"
     assert "secondary model is configured" in result["warning"]
+
+
+def test_repo_audit_uses_real_repo_reference(tmp_path: Path) -> None:
+    router = LLMRouter(base_url="http://example.invalid:11434", config_path=tmp_path / "router.json")
+    agent = RepoAuditExampleAgent(
+        router,
+        static_tool_results={"ruff": "warning: test"},
+        repo_path=str(tmp_path),
+        file_summary={"file_count": 1, "sample_files": ["main.py"]},
+    )
+
+    repo_ref = agent._resolve_repo_reference(tmp_path)
+
+    assert repo_ref.startswith("local/") or "/" in repo_ref
+
+
+def test_cloud_multi_repo_report_formatter() -> None:
+    payload = {
+        "repo_count": 2,
+        "focus": "models and shared libs",
+        "repos": [
+            {"repo_name": "repo-a", "repo_path": "/tmp/repo-a", "file_count": 10, "model_files": 3, "view_files": 2},
+            {"repo_name": "repo-b", "repo_path": "/tmp/repo-b", "file_count": 12, "model_files": 2, "view_files": 4},
+        ],
+        "cross_repo_connections": ["Shared library fastapi across repo-a, repo-b"],
+        "shared_libraries": [{"library": "fastapi", "repos": ["repo-a", "repo-b"]}],
+        "model_view_hotspots": ["repo-a: model_files=3, view_files=2"],
+        "top_problems": ["Version mismatch in shared dependencies"],
+        "proposed_fixes": ["Standardize shared library versions"],
+        "executive_summary": "Cloud multi-repo analysis completed.",
+    }
+
+    html = build_output_report_html("cloud_multi_repo_audit", "multi repo", json.dumps(payload))
+
+    assert "Cloud Multi-Repo Scope" in html
+    assert "Shared Libraries" in html
+    assert "Standardize shared library versions" in html
