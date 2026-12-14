@@ -1,0 +1,49 @@
+{
+  "report_type": "deep_repo_audit",
+  "source_run_id": "8ca2f16b9f8b40b18412e02f4e2e1178",
+  "repo_path": "/Users/greglind/Projects/buildly/THEFORGE/bb-agent-factory/~/Projects/transparent-path",
+  "focus": "security, efficiency, code duplication",
+  "created_at": "2026-05-03T15:03:13.677766",
+  "scan_summary": {
+    "repo_exists": false,
+    "file_count": 0,
+    "line_count_total": 0,
+    "sample_files": [],
+    "extension_counts": {},
+    "todo_hits": 0
+  },
+  "static_tool_results": {
+    "ruff": "not installed",
+    "bandit": "not installed",
+    "semgrep": "not installed",
+    "radon": "not installed",
+    "pytest": "\nno tests ran in 0.00s\n"
+  },
+  "llm_summary": {
+    "status": "completed",
+    "model": "qwen2.5:7b",
+    "warning": "",
+    "fallback_used": false,
+    "hosted_fallback": null,
+    "top_risks": [
+      "pytest"
+    ],
+    "duplicate_code": "{'total_duplicates': 0, 'files_with_duplicates': []}",
+    "security_concerns": "['Static security analysis tools (bandit, ruff) are not installed and therefore no security concerns could be identified.']",
+    "refactor_plan": "[]",
+    "suggested_github_issues": [
+      "#1 - Install static code analysis tools such as bandit, ruff, semgrep, and radon to improve security and maintainability.",
+      "#2 - Add unit tests using pytest to ensure the codebase is thoroughly tested."
+    ]
+  },
+  "top_problems": [
+    "pytest"
+  ],
+  "proposed_fixes": [
+    "[]",
+    "Track fix as issue: #1 - Install static code analysis tools such as bandit, ruff, semgrep, and radon to improve security and maintainability.",
+    "Track fix as issue: #2 - Add unit tests using pytest to ensure the codebase is thoroughly tested.",
+    "Prioritize fixes related to focus area: security, efficiency, code duplication"
+  ],
+  "executive_summary": "[]"
+}
